@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Combination Test</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .test-section {
+            margin: 20px 0;
+        }
+        
+        label {
+            display: block;
+            margin: 10px 0 5px 0;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px dashed #ddd;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            background-color: #fafafa;
+        }
+        
+        input[type="file"]:hover {
+            border-color: #007bff;
+        }
+        
+        button {
+            background-color: #28a745;
+            color: white;
+            padding: 12px 24px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+            width: 100%;
+        }
+        
+        button:hover {
+            background-color: #218838;
+        }
+        
+        button:disabled {
+            background-color: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .image-preview {
+            display: flex;
+            gap: 20px;
+            margin: 20px 0;
+            justify-content: center;
+        }
+        
+        .image-container {
+            flex: 1;
+            max-width: 300px;
+            text-align: center;
+        }
+        
+        .image-container img {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .image-container p {
+            margin: 5px 0;
+            font-weight: bold;
+            color: #555;
+        }
+        
+        #result-container {
+            margin-top: 20px;
+            text-align: center;
+        }
+        
+        #result {
+            max-width: 100%;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin-top: 10px;
+        }
+        
+        .loading {
+            display: none;
+            text-align: center;
+            margin: 20px 0;
+        }
+        
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #28a745;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+        
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Image Combination Test</h1>
+        
+        <div class="test-section">
+            <label for="image1">Upload First Image (Background)</label>
+            <input type="file" id="image1" accept="image/*">
+
+            <label for="image2">Upload Second Image (Overlay)</label>
+            <input type="file" id="image2" accept="image/*">
+
+            <div class="image-preview">
+                <div class="image-container">
+                    <p>First Image (Background)</p>
+                    <img id="preview1" src="" alt="First image preview" style="display: none;">
+                </div>
+                <div class="image-container">
+                    <p>Second Image (Overlay)</p>
+                    <img id="preview2" src="" alt="Second image preview" style="display: none;">
+                </div>
+            </div>
+
+            <button type="button" id="combine-images">Combine Images</button>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Combining images...</p>
+            </div>
+
+            <div id="message"></div>
+
+            <div id="result-container">
+                <p>Combined image will appear here:</p>
+                <img id="result" style="max-width:100%; border:1px solid #ccc; display: none;">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const image1Upload = document.getElementById('image1');
+            const image2Upload = document.getElementById('image2');
+            const preview1 = document.getElementById('preview1');
+            const preview2 = document.getElementById('preview2');
+            const combineButton = document.getElementById('combine-images');
+            const result = document.getElementById('result');
+            const loading = document.getElementById('loading');
+            const message = document.getElementById('message');
+
+            combineButton.addEventListener('click', async function() {
+                // Validate files
+                if (!image1Upload.files[0] || !image2Upload.files[0]) {
+                    showMessage('Please select both images.', 'error');
+                    return;
+                }
+
+                // Show loading
+                loading.style.display = 'block';
+                combineButton.disabled = true;
+                hideMessage();
+                result.style.display = 'none';
+
+                try {
+                    // Create FormData
+                    const formData = new FormData();
+                    formData.append('image1', image1Upload.files[0]);
+                    formData.append('image2', image2Upload.files[0]);
+
+                    // Send to backend
+                    const response = await fetch('/api/test-combine', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result_data = await response.json();
+
+                    if (response.ok && result_data.success) {
+                        // Display the combined image
+                        result.src = result_data.combinedImageUrl;
+                        result.style.display = 'block';
+                        showMessage('Images combined successfully!', 'success');
+                    } else {
+                        showMessage(result_data.error || 'Failed to combine images', 'error');
+                    }
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    showMessage('An error occurred while combining the images.', 'error');
+                } finally {
+                    // Hide loading
+                    loading.style.display = 'none';
+                    combineButton.disabled = false;
+                }
+            });
+
+            function showMessage(text, type) {
+                message.innerHTML = `<div class="${type}">${text}</div>`;
+            }
+
+            // Show image previews when files are selected
+            image1Upload.addEventListener('change', function() {
+                if (this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        preview1.src = e.target.result;
+                        preview1.style.display = 'block';
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+
+            image2Upload.addEventListener('change', function() {
+                if (this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        preview2.src = e.target.result;
+                        preview2.style.display = 'block';
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+
+            function showMessage(text, type) {
+                message.innerHTML = `<div class="${type}">${text}</div>`;
+            }
+
+            function hideMessage() {
+                message.innerHTML = '';
+            }
+        });
+    </script>
+</body>
+</html>
