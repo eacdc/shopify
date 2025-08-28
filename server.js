@@ -12,6 +12,9 @@ const { getModelConfig, getAllModels } = require('./config/ai-models');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Handle Render's environment
+const isProduction = process.env.NODE_ENV === 'production';
+
 // Initialize Replicate client
 const replicate = new Replicate({
   auth: process.env.REPLICATE_API_TOKEN,
